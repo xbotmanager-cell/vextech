@@ -3,85 +3,109 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>VX Dashboard</title>
+<title>VX Multi Dashboard</title>
 
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
 
 <style>
 body {
-    background: #050505;
-    color: white;
-    font-family: sans-serif;
+    background:#050505;
+    color:white;
+    font-family:sans-serif;
 }
 
 .glass {
-    backdrop-filter: blur(15px);
-    background: rgba(255,255,255,0.05);
-    border-radius: 20px;
-    box-shadow: 0 0 20px rgba(140,0,255,0.6);
+    background:rgba(255,255,255,0.05);
+    backdrop-filter:blur(20px);
+    border-radius:20px;
+    padding:15px;
+    box-shadow:0 0 25px rgba(140,0,255,0.4);
 }
 
 .btn {
-    background: linear-gradient(45deg, #7a00ff, #c800ff);
-    border-radius: 12px;
-    padding: 10px;
+    background:linear-gradient(45deg,#7a00ff,#c800ff);
+    padding:12px;
+    border-radius:12px;
+    width:100%;
+    font-weight:bold;
+}
+
+input {
+    background:black;
+    border:1px solid #333;
+    padding:10px;
+    border-radius:10px;
+    width:100%;
+    color:white;
 }
 </style>
 </head>
 
 <body class="p-4">
 
-<h1 class="text-xl font-bold text-purple-400 mb-4">VX Dashboard</h1>
+<h1 class="text-purple-400 text-xl font-bold mb-4">🚀 VX Multi Bot Dashboard</h1>
 
-<div class="glass p-4 mb-4">
-    <h2 class="text-lg mb-2">Start Your Bot</h2>
-
-    <input id="userid" placeholder="Enter User ID"
-        class="w-full p-2 mb-3 rounded bg-black text-white"/>
-
-    <button onclick="startBot()" class="btn w-full">
-        🚀 Start Bot
-    </button>
+<!-- USER LOGIN -->
+<div class="glass mb-4">
+    <h2 class="mb-2 font-bold">User Session</h2>
+    <input id="userId" placeholder="Enter User ID (email or id)">
+    <button class="btn mt-3" onclick="startBot()">Start Bot</button>
 </div>
 
-<div class="glass p-4 text-center">
-    <h2 class="text-lg mb-2">QR Code</h2>
+<!-- STATUS -->
+<div class="glass mb-4">
+    <h2 class="font-bold mb-2">Status</h2>
+    <p id="status">Waiting...</p>
+</div>
 
-    <img id="qr" width="250"/>
-
-    <p id="status" class="mt-2 text-sm opacity-70">
-        Waiting...
-    </p>
+<!-- QR -->
+<div class="glass text-center">
+    <h2 class="font-bold mb-2">QR Code</h2>
+    <img id="qr" style="width:250px;margin:auto;">
 </div>
 
 <script>
+
 const socket = io("https://vex-mini-bot-epxc.onrender.com");
 
+let currentUser = null;
+
+// START BOT
 function startBot() {
-    const userId = document.getElementById("userid").value;
+    const userId = document.getElementById("userId").value;
+    currentUser = userId;
 
     fetch("https://vex-mini-bot-epxc.onrender.com/start", {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json"
-        },
+        method:"POST",
+        headers:{ "Content-Type":"application/json" },
         body: JSON.stringify({ userId })
     });
 
-    document.getElementById("status").innerText = "Starting...";
+    document.getElementById("status").innerText = "Starting session for " + userId;
+    document.getElementById("qr").src = "";
 }
 
-// RECEIVE QR
+// QR LISTENER (FIXED MULTI USER)
 socket.on("qr", (data) => {
-    document.getElementById("qr").src = data.qr;
-    document.getElementById("status").innerText = "Scan QR now";
+
+    if (!currentUser) return;
+
+    if (data.userId === currentUser) {
+        document.getElementById("qr").src = data.qr;
+        document.getElementById("status").innerText = "Scan QR for " + currentUser;
+    }
 });
 
 // CONNECTED
 socket.on("connected", (data) => {
-    document.getElementById("status").innerText = "✅ Connected!";
+
+    if (data.userId === currentUser) {
+        document.getElementById("status").innerText = "✅ Connected!";
+        document.getElementById("qr").style.display = "none";
+    }
 });
+
 </script>
 
 </body>
